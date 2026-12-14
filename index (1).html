@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>紙由我 PaperForge — MVP</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- PDF 匯出依赖（CDN，零预算）；SVG / PNG 无需外部库 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.5.0/dist/svg2pdf.umd.min.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">▤</span>
+      <div>
+        <h1>紙由我 <span class="brand-en">PaperForge</span></h1>
+        <p class="brand-sub">自訂列印紙產生器 · MVP</p>
+      </div>
+    </div>
+    <div class="exports">
+      <button id="btn-pdf" class="btn btn-primary">匯出 PDF</button>
+      <button id="btn-svg" class="btn">SVG</button>
+      <button id="btn-png" class="btn">PNG</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 控制面板 -->
+    <aside class="panel" id="controls">
+      <section class="group">
+        <h2>紙張類型</h2>
+        <div class="tpl-grid" id="tpl-grid"></div>
+      </section>
+
+      <section class="group">
+        <h2>紙張尺寸</h2>
+        <div class="seg" id="size-seg"></div>
+      </section>
+
+      <section class="group">
+        <h2>主題</h2>
+        <div class="seg" id="theme-seg"></div>
+      </section>
+
+      <section class="group">
+        <h2>線條設定</h2>
+        <label class="field">
+          <span>間距 <em id="spacing-val">7.0 mm</em></span>
+          <input type="range" id="spacing" min="4" max="16" step="0.5" value="7" />
+        </label>
+        <label class="field">
+          <span>粗細 <em id="stroke-val">0.30 mm</em></span>
+          <input type="range" id="stroke" min="0.1" max="1" step="0.05" value="0.3" />
+        </label>
+        <label class="field">
+          <span>邊距 <em id="margin-val">12 mm</em></span>
+          <input type="range" id="margin" min="6" max="25" step="1" value="12" />
+        </label>
+      </section>
+
+      <section class="group">
+        <h2>頁面設定</h2>
+        <label class="field">
+          <span>頁數 <em id="pages-val">1</em></span>
+          <input type="range" id="pages" min="1" max="5" step="1" value="1" />
+        </label>
+        <label class="check"><input type="checkbox" id="date-line" /> <span>右上角日期線</span></label>
+        <label class="check"><input type="checkbox" id="page-num" checked /> <span>顯示頁碼</span></label>
+        <label class="field">
+          <span>打孔定位</span>
+          <select id="holes">
+            <option value="none">無</option>
+            <option value="2">2 孔（左）</option>
+            <option value="3">3 孔（左）</option>
+          </select>
+        </label>
+      </section>
+    </aside>
+
+    <!-- 預覽區 -->
+    <section class="preview-wrap">
+      <div class="preview-toolbar">
+        <span>預覽</span>
+        <span class="hint" id="preview-hint">A4 · 210 × 297 mm</span>
+      </div>
+      <div class="preview" id="preview"></div>
+      <p class="footnote">SVG / PNG 匯出目前頁 · PDF 匯出全部頁 · 向量列印不模糊</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
