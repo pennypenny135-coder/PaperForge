@@ -207,27 +207,27 @@ const DRAW = {
   },
 
   tianzi(ctx) {
-    // 中國田字格（標準）：方格 + 每 3 小格一條粗分隔線，無 X / 無虛線
-    // 小格邊長由「間距」滑桿（state.spacing）控制；PDF 標準約 7.15mm，粗線約 21.5mm
+    // 中國田字格（標準）：深粗線大格，每個大格再一分為二（2×2 小格），無 X / 無虛線
+    // PDF 實測：小格約 10.7mm，深粗線間隔約 21.4mm（即每 2 小格一條粗線）
     const out = [];
-    const s = ctx.sp;                    // 小格邊長 mm
+    const s = ctx.sp;                    // 小格邊長 mm（由「間距」滑桿控制）
     const cols = Math.floor(ctx.iw / s);
     const rows = Math.floor(ctx.ih / s);
     const startX = ctx.m + (ctx.iw - cols * s) / 2;
     const startY = ctx.m + (ctx.ih - rows * s) / 2;
     const endX = startX + cols * s;
     const endY = startY + rows * s;
-    // 橫線：每 3 格粗線
+    // 橫線：每 2 格一條深粗線（其餘幼線）
     for (let r = 0; r <= rows; r++) {
       const y = startY + r * s;
-      const major = r % 3 === 0;
-      out.push(line(startX, y, endX, y, ctx.line, major ? ctx.sw * 2 : ctx.sw * 0.7));
+      const major = r % 2 === 0;
+      out.push(line(startX, y, endX, y, ctx.line, major ? ctx.sw * 2.2 : ctx.sw * 0.5));
     }
-    // 直線：每 3 格粗線
+    // 直線：每 2 格一條深粗線（其餘幼線）
     for (let c = 0; c <= cols; c++) {
       const x = startX + c * s;
-      const major = c % 3 === 0;
-      out.push(line(x, startY, x, endY, ctx.line, major ? ctx.sw * 2 : ctx.sw * 0.7));
+      const major = c % 2 === 0;
+      out.push(line(x, startY, x, endY, ctx.line, major ? ctx.sw * 2.2 : ctx.sw * 0.5));
     }
     return out.join('');
   },
