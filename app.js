@@ -42,7 +42,6 @@ const state = {
   pageNum: true,
   holes: 'none',
   clockDia: 40,   // 空白鐘面練習紙：鐘面直徑 (mm)
-  tianzi: 20,     // 中國田字格：格子邊長 (mm)
 };
 
 /* ---------- 工具函式 ---------- */
@@ -209,27 +208,27 @@ const DRAW = {
   },
 
   tianzi(ctx) {
-    // 中國田字格：方格 + 十字虛線 + 對角虛線（米字格）
+    // 中國田字格：方格，每 5 格一條粗分隔線，無 X / 十字虛線
+    // 格距由「間距」滑桿（state.spacing）控制
     const out = [];
-    const s = state.tianzi;              // 格子邊長 mm
-    const dash = `${n(s * 0.09)} ${n(s * 0.07)}`;
+    const s = ctx.sp;                    // 格距 mm，跟「間距」滑桿
     const cols = Math.floor(ctx.iw / s);
     const rows = Math.floor(ctx.ih / s);
     const startX = ctx.m + (ctx.iw - cols * s) / 2;
     const startY = ctx.m + (ctx.ih - rows * s) / 2;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const x = startX + col * s;
-        const y = startY + row * s;
-        // 外框
-        out.push(rect(x, y, s, s, 'none', ctx.line, ctx.sw));
-        // 十字虛線
-        out.push(`<line x1="${n(x + s / 2)}" y1="${n(y)}" x2="${n(x + s / 2)}" y2="${n(y + s)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.6)}" stroke-dasharray="${dash}"/>`);
-        out.push(`<line x1="${n(x)}" y1="${n(y + s / 2)}" x2="${n(x + s)}" y2="${n(y + s / 2)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.6)}" stroke-dasharray="${dash}"/>`);
-        // 對角虛線（米字）
-        out.push(`<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + s)}" y2="${n(y + s)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.5)}" stroke-dasharray="${dash}"/>`);
-        out.push(`<line x1="${n(x + s)}" y1="${n(y)}" x2="${n(x)}" y2="${n(y + s)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.5)}" stroke-dasharray="${dash}"/>`);
-      }
+    const endX = startX + cols * s;
+    const endY = startY + rows * s;
+    // 橫線：每 5 格粗線
+    for (let r = 0; r <= rows; r++) {
+      const y = startY + r * s;
+      const major = r % 5 === 0;
+      out.push(line(startX, y, endX, y, ctx.line, major ? ctx.sw * 2 : ctx.sw * 0.6));
+    }
+    // 直線：每 5 格粗線
+    for (let c = 0; c <= cols; c++) {
+      const x = startX + c * s;
+      const major = c % 5 === 0;
+      out.push(line(x, startY, x, endY, ctx.line, major ? ctx.sw * 2 : ctx.sw * 0.6));
     }
     return out.join('');
   },
@@ -269,11 +268,10 @@ function buildPageSVG(pageIndex) {
   // 主紙型
   parts.push(DRAW[state.template](ctx));
 
-  // 右上角日期線
+  // 右上角日期：標籤左移，右邊留白俾人寫日期，無底線
   if (state.dateLine) {
     const dy = m + 4;
-    parts.push(text(w - m, dy, 'Date:', 3.2, th.line, 'end'));
-    parts.push(line(w - m - 2, dy + 1.5, w - m - 14, dy + 1.5, th.line, 0.2));
+    parts.push(text(w - m - 16, dy, 'Date:', 3.2, th.line, 'end'));
   }
 
   // 頁碼
@@ -466,13 +464,6 @@ function bindRanges() {
     document.getElementById('clock-val').textContent = state.clockDia + ' mm';
     render();
   });
-  const tianziInput = document.getElementById('tianzi');
-  tianziInput.addEventListener('input', () => {
-    state.tianzi = Number(tianziInput.value);
-    document.getElementById('tianzi-val').textContent = state.tianzi + ' mm';
-    render();
-  });
-
   document.getElementById('date-line').addEventListener('change', (e) => {
     state.dateLine = e.target.checked; render();
   });
@@ -490,7 +481,7 @@ function toggleSpecial() {
   const isTianzi = state.template === 'tianzi';
   group.hidden = !(isClock || isTianzi);
   document.getElementById('field-clock').hidden = !isClock;
-  document.getElementById('field-tianzi').hidden = !isTianzi;
+  document.getElementById('tianzi-hint').hidden = !isTianzi;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
