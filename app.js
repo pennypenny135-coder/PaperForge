@@ -26,6 +26,8 @@ const TEMPLATES = [
   { id: 'music',   label: '五線譜',    icon: '𝄞' },
   { id: 'task',    label: '任務計劃表', icon: '☑' },
   { id: 'weekly',  label: '週計畫表',  icon: '▦' },
+  { id: 'clock',   label: '空白鐘面練習紙', icon: '◷' },
+  { id: 'tianzi',  label: '中國田字格', icon: '田' },
 ];
 
 const state = {
@@ -39,6 +41,8 @@ const state = {
   dateLine: false,
   pageNum: true,
   holes: 'none',
+  clockDia: 40,   // 空白鐘面練習紙：鐘面直徑 (mm)
+  tianzi: 20,     // 中國田字格：格子邊長 (mm)
 };
 
 /* ---------- 工具函式 ---------- */
@@ -157,6 +161,76 @@ const DRAW = {
     // 橫線
     for (let y = headY + ctx.sp; y <= ctx.h - ctx.m + 0.01; y += ctx.sp)
       out.push(line(ctx.m, y, ctx.w - ctx.m, y, ctx.line, ctx.sw));
+    return out.join('');
+  },
+
+  clock(ctx) {
+    // 空白鐘面練習紙：3 欄排列，每個鐘面可寫時間，下面有日期框
+    const out = [];
+    const dia = state.clockDia;
+    const r = dia / 2;
+    const gapX = 6;
+    const cols = 3;
+    const colW = ctx.iw / cols;
+    const cx0 = ctx.m + colW / 2;
+    const rowH = dia + 14;
+    let top = ctx.m + 2;
+    let idx = 0;
+    while (top + dia + 12 <= ctx.h - ctx.m) {
+      const cx = cx0 + (idx % cols) * colW;
+      const cy = top + r;
+      // 外圈
+      out.push(`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="none" stroke="${ctx.line}" stroke-width="${n(ctx.sw)}"/>`);
+      // 60 分鐘刻度
+      for (let k = 0; k < 60; k++) {
+        const a = (k * 6 - 90) * Math.PI / 180;
+        const major = k % 5 === 0;
+        const inner = r * (major ? 0.90 : 0.95);
+        out.push(line(cx + inner * Math.cos(a), cy + inner * Math.sin(a),
+                      cx + r * Math.cos(a), cy + r * Math.sin(a),
+                      ctx.line, major ? ctx.sw * 1.5 : ctx.sw * 0.7));
+      }
+      // 數字 1–12
+      const numR = r * 0.78;
+      for (let num = 1; num <= 12; num++) {
+        const a = (num * 30 - 90) * Math.PI / 180;
+        out.push(text(cx + numR * Math.cos(a), cy + numR * Math.sin(a) + r * 0.045,
+                      String(num), Math.max(2.2, r * 0.14), ctx.line, 'middle'));
+      }
+      // 中心點
+      out.push(dot(cx, cy, Math.max(0.5, ctx.sw * 1.8), ctx.line));
+      // 日期框
+      const bw = Math.min(colW - gapX, dia);
+      out.push(rect(cx - bw / 2, top + dia + 2, bw, 6, 'none', ctx.line, ctx.sw * 0.8));
+      idx++;
+      if (idx % cols === 0) top += rowH;
+    }
+    return out.join('');
+  },
+
+  tianzi(ctx) {
+    // 中國田字格：方格 + 十字虛線 + 對角虛線（米字格）
+    const out = [];
+    const s = state.tianzi;              // 格子邊長 mm
+    const dash = `${n(s * 0.09)} ${n(s * 0.07)}`;
+    const cols = Math.floor(ctx.iw / s);
+    const rows = Math.floor(ctx.ih / s);
+    const startX = ctx.m + (ctx.iw - cols * s) / 2;
+    const startY = ctx.m + (ctx.ih - rows * s) / 2;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = startX + col * s;
+        const y = startY + row * s;
+        // 外框
+        out.push(rect(x, y, s, s, 'none', ctx.line, ctx.sw));
+        // 十字虛線
+        out.push(`<line x1="${n(x + s / 2)}" y1="${n(y)}" x2="${n(x + s / 2)}" y2="${n(y + s)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.6)}" stroke-dasharray="${dash}"/>`);
+        out.push(`<line x1="${n(x)}" y1="${n(y + s / 2)}" x2="${n(x + s)}" y2="${n(y + s / 2)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.6)}" stroke-dasharray="${dash}"/>`);
+        // 對角虛線（米字）
+        out.push(`<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + s)}" y2="${n(y + s)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.5)}" stroke-dasharray="${dash}"/>`);
+        out.push(`<line x1="${n(x + s)}" y1="${n(y)}" x2="${n(x)}" y2="${n(y + s)}" stroke="${ctx.line}" stroke-width="${n(ctx.sw * 0.5)}" stroke-dasharray="${dash}"/>`);
+      }
+    }
     return out.join('');
   },
 };
@@ -331,6 +405,7 @@ function buildControls() {
     b.addEventListener('click', () => {
       state.template = t.id;
       tplGrid.querySelectorAll('.tpl-btn').forEach((x) => x.classList.toggle('active', x.dataset.id === t.id));
+      toggleSpecial();
       render();
     });
     tplGrid.appendChild(b);
@@ -384,6 +459,20 @@ function bindRanges() {
     });
   });
 
+  // 紙型專用設定
+  const clockInput = document.getElementById('clock');
+  clockInput.addEventListener('input', () => {
+    state.clockDia = Number(clockInput.value);
+    document.getElementById('clock-val').textContent = state.clockDia + ' mm';
+    render();
+  });
+  const tianziInput = document.getElementById('tianzi');
+  tianziInput.addEventListener('input', () => {
+    state.tianzi = Number(tianziInput.value);
+    document.getElementById('tianzi-val').textContent = state.tianzi + ' mm';
+    render();
+  });
+
   document.getElementById('date-line').addEventListener('change', (e) => {
     state.dateLine = e.target.checked; render();
   });
@@ -395,9 +484,19 @@ function bindRanges() {
   });
 }
 
+function toggleSpecial() {
+  const group = document.getElementById('special-group');
+  const isClock = state.template === 'clock';
+  const isTianzi = state.template === 'tianzi';
+  group.hidden = !(isClock || isTianzi);
+  document.getElementById('field-clock').hidden = !isClock;
+  document.getElementById('field-tianzi').hidden = !isTianzi;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   buildControls();
   bindRanges();
+  toggleSpecial();
   document.getElementById('btn-pdf').addEventListener('click', exportPDF);
   document.getElementById('btn-svg').addEventListener('click', exportSVG);
   document.getElementById('btn-png').addEventListener('click', exportPNG);
